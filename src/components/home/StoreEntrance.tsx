@@ -400,6 +400,9 @@ export default function StoreEntrance() {
         className="entrance"
         aria-label="Entrada animada a Chamberí 54"
       >
+        <h1 className="sr-only">
+          Chamberí 54 — Objetos que cuentan historias
+        </h1>
         <div ref={stageRef} className="entrance-stage">
           <canvas
             ref={canvasRef}
@@ -440,7 +443,10 @@ export default function StoreEntrance() {
               <br />
               Chamberí 54.
             </div>
-            <p>Pasa y descubre algo especial.</p>
+            <div className="entrance-tagline">Objetos que cuentan historias</div>
+            <p>
+              Esculturas y detalles hechos a mano en el barrio de Chamberí.
+            </p>
             <button
               ref={discoverRef}
               className="entrance-button"
