@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import DogFooter from "@/components/dog/DogFooter";
+import StoreEntrance from "@/components/home/StoreEntrance";
 import HomeHero from "@/components/home/HomeHero";
 import FeatureStrip from "@/components/home/FeatureStrip";
 import GoogleReviews from "@/components/home/GoogleReviews";
@@ -44,6 +45,7 @@ export default function HomePage() {
     <>
       <Header />
       <main>
+        <StoreEntrance />
         <HomeHero />
         <FeatureStrip />
         <section className="py-24" id="colecciones">

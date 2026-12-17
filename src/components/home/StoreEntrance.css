@@ -1,0 +1,170 @@
+/* Animated shop entrance — scroll-driven canvas (see StoreEntrance.tsx). */
+.entrance {
+  --entrance-top: 77px; /* height of the sticky site header */
+  --entrance-teal: #123c42;
+  --entrance-cream: #f6f0e5;
+  --entrance-ink: #193c3d;
+  position: relative;
+  height: 310vh;
+  height: 310svh;
+  background: var(--entrance-teal);
+  color: var(--entrance-cream);
+}
+.entrance.is-reduced {
+  height: calc(100svh - var(--entrance-top));
+}
+
+.entrance-stage {
+  position: sticky;
+  top: var(--entrance-top);
+  height: calc(100vh - var(--entrance-top));
+  height: calc(100svh - var(--entrance-top));
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--entrance-teal) url("/entrance-storefront.webp") center / contain no-repeat;
+}
+
+.entrance-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.entrance-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px 20px max(25px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.entrance-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.entrance-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.entrance-button {
+  border: 1px solid #ffffff88;
+  color: #fff;
+  background: #123c42e8;
+  backdrop-filter: blur(8px);
+  border-radius: 100px;
+  padding: 13px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.entrance-button svg {
+  width: 15px;
+  height: 15px;
+}
+.entrance-small {
+  font-size: 10px;
+  color: #fff;
+  text-shadow: 0 1px 5px #000;
+  letter-spacing: 0.06em;
+}
+
+.entrance-skip {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  z-index: 3;
+  color: #fff;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  background: #123c42c9;
+  padding: 9px 13px;
+  border-radius: 30px;
+  border: 1px solid #ffffff45;
+}
+
+.entrance-welcome {
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  padding: 32px;
+}
+.entrance-welcome .entrance-eyebrow {
+  margin-bottom: 15px;
+}
+.entrance-title {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(44px, 8vw, 112px);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+  margin: 0;
+  text-shadow: 0 2px 24px #0004;
+}
+.entrance-welcome p {
+  font-size: clamp(14px, 2vw, 18px);
+  margin: 22px 0 30px;
+  letter-spacing: 0.035em;
+}
+.entrance-welcome .entrance-button {
+  background: var(--entrance-cream);
+  color: var(--entrance-ink);
+  border: 0;
+  pointer-events: auto;
+}
+
+.entrance-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: #e8c08a;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0.8;
+}
+.entrance.is-reduced .entrance-progress {
+  display: none;
+}
+
+.entrance button:focus-visible,
+.entrance a:focus-visible {
+  outline: 2px solid #e6bd77;
+  outline-offset: 5px;
+}
+
+#tienda {
+  scroll-margin-top: var(--entrance-top, 77px);
+}
+
+@media (max-width: 650px) {
+  .entrance-skip {
+    right: 12px;
+    top: 12px;
+  }
+  .entrance-overlay {
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  .entrance-title {
+    font-size: clamp(48px, 12vw, 80px);
+  }
+}
