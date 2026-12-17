@@ -83,6 +83,7 @@ export const ARTE_SACRO: PortfolioPiece[] = [
 
 export const ICONOS: PortfolioPiece[] = [
   { title: "Aventurero astronauta", image: "/portfolio/arte/robot-y-perro.jpg" },
+  { title: "Aventurero astronauta esmaltado", image: "/portfolio/arte/aventurero-astronauta-esmaltado.jpg" },
   { title: "Aventurero", image: "/portfolio/arte/figura-aventurero.jpg" },
   { title: "Cantante de ópera", image: "/portfolio/arte/cantante-opera.jpg" },
 ];
