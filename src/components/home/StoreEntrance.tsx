@@ -5,16 +5,43 @@ import "./StoreEntrance.css";
 
 type Pt = [number, number];
 
-const IMG_W = 2048;
-const IMG_H = 682;
-// Four corners of the left-hand glass door in the 2048 x 682 storefront photo.
-const DOOR: Pt[] = [
-  [625, 190],
-  [819, 190],
-  [819, 649],
-  [625, 649],
-];
-const ROOM = { x: 1015, y: 224, w: 377, h: 295 };
+type Scene = {
+  src: string;
+  w: number;
+  h: number;
+  /** Corners of the left-hand glass door: TL, TR, BR, BL. */
+  door: Pt[];
+};
+
+// Wide shopfront (desktop / landscape).
+const LANDSCAPE: Scene = {
+  src: "/entrance-storefront.webp",
+  w: 2048,
+  h: 682,
+  door: [
+    [625, 190],
+    [819, 190],
+    [819, 649],
+    [625, 649],
+  ],
+};
+
+// Tall shopfront (phones / portrait): fills the width, sits on a plain cream page.
+const PORTRAIT: Scene = {
+  src: "/entrance-storefront-mobile.jpg",
+  w: 851,
+  h: 966,
+  door: [
+    [97, 377],
+    [248, 377],
+    [248, 827],
+    [97, 827],
+  ],
+};
+
+// What you see through the open door.
+const INTERIOR_SRC = "/entrance-interior.jpg";
+const PORTRAIT_BG = "#fff9f4";
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -54,13 +81,27 @@ export default function StoreEntrance() {
       return;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const img = new Image();
     let W = 0;
     let H = 0;
     let D = 1;
+    let portrait = false;
     let queued = false;
-    let ready = false;
     let raf = 0;
+    let request: () => void = () => {};
+
+    // Images load on first use and re-trigger a render when ready.
+    const cache = new Map<string, HTMLImageElement>();
+    const get = (src: string) => {
+      let i = cache.get(src);
+      if (!i) {
+        i = new Image();
+        i.onload = () => request();
+        i.src = src;
+        cache.set(src, i);
+      }
+      return i;
+    };
+    const loaded = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
     const path = (q: Pt[]) => {
       ctx.beginPath();
@@ -70,7 +111,7 @@ export default function StoreEntrance() {
     };
 
     // Affine triangle mapping; subdividing the door simulates perspective.
-    const triangle = (s: Pt[], t: Pt[]) => {
+    const triangle = (img: HTMLImageElement, s: Pt[], t: Pt[]) => {
       const [a, b, c] = s;
       const [d, e, f] = t;
       const den =
@@ -97,7 +138,7 @@ export default function StoreEntrance() {
       ctx.restore();
     };
 
-    const texture = (dst: Pt[]) => {
+    const texture = (img: HTMLImageElement, door: Pt[], dst: Pt[]) => {
       ctx.save();
       path(dst);
       ctx.clip();
@@ -111,24 +152,30 @@ export default function StoreEntrance() {
             [(i + 1) / cols, (j + 1) / rows],
             [i / cols, (j + 1) / rows],
           ];
-          const s = uv.map(([u, v]) => quad(DOOR, u, v));
+          const s = uv.map(([u, v]) => quad(door, u, v));
           const t = uv.map(([u, v]) => quad(dst, u, v));
-          triangle([s[0], s[1], s[2]], [t[0], t[1], t[2]]);
-          triangle([s[0], s[2], s[3]], [t[0], t[2], t[3]]);
+          triangle(img, [s[0], s[1], s[2]], [t[0], t[1], t[2]]);
+          triangle(img, [s[0], s[2], s[3]], [t[0], t[2], t[3]]);
         }
       }
       ctx.restore();
     };
 
+    // The interior photo, cover-fitted to the screen, slowly settling as we step in.
     const drawRoom = (p: number) => {
+      const room = get(INTERIOR_SRC);
+      if (!loaded(room)) {
+        ctx.fillStyle = "#2a2118";
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+      const rw = room.naturalWidth;
+      const rh = room.naturalHeight;
       const scale =
-        Math.max(W / ROOM.w, H / ROOM.h) * mix(1.13, 1, smooth(0.25, 0.9, p));
-      const dw = ROOM.w * scale;
-      const dh = ROOM.h * scale;
-      ctx.drawImage(
-        img, ROOM.x, ROOM.y, ROOM.w, ROOM.h,
-        (W - dw) / 2, (H - dh) / 2, dw, dh,
-      );
+        Math.max(W / rw, H / rh) * mix(1.13, 1, smooth(0.25, 0.9, p));
+      const dw = rw * scale;
+      const dh = rh * scale;
+      ctx.drawImage(room, (W - dw) / 2, (H - dh) / 2, dw, dh);
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "rgba(39,29,15,.10)");
       g.addColorStop(1, "rgba(25,20,12,.37)");
@@ -138,7 +185,16 @@ export default function StoreEntrance() {
 
     const render = () => {
       queued = false;
-      if (!ready || !W || !H) return;
+      if (!W || !H) return;
+      const sc = portrait ? PORTRAIT : LANDSCAPE;
+      const img = get(sc.src);
+      get(INTERIOR_SRC);
+      const door = sc.door;
+      const doorW = door[1][0] - door[0][0];
+      const doorH = door[3][1] - door[0][1];
+      const doorCx = (door[0][0] + door[1][0]) / 2;
+      const doorCy = (door[0][1] + door[3][1]) / 2;
+
       const rect = journey.getBoundingClientRect();
       const stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
       const distance = Math.max(1, journey.offsetHeight - H);
@@ -146,73 +202,109 @@ export default function StoreEntrance() {
 
       ctx.setTransform(D, 0, 0, D, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      const bg = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.8);
-      bg.addColorStop(0, "#28535a");
-      bg.addColorStop(1, "#0c292e");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
 
-      const backdropScale = Math.max(W / IMG_W, H / IMG_H);
-      ctx.save();
-      ctx.globalAlpha = 0.4;
-      ctx.filter = "blur(32px)";
-      ctx.drawImage(
-        img,
-        (W - IMG_W * backdropScale) / 2, (H - IMG_H * backdropScale) / 2,
-        IMG_W * backdropScale, IMG_H * backdropScale,
-      );
-      ctx.restore();
-
-      // Keep the whole shopfront in view, cropping only the stone wall on narrow screens.
-      const fit = Math.min(H / IMG_H, W / 1000);
-      const move = smooth(0.15, 0.83, p);
-      const angle = smooth(0.025, 0.43, p) * Math.PI * 0.465;
-      const target = Math.max(W / 166, H / 420) * 1.22;
-      // Logarithmic camera scale = continuous forward movement, not a sudden zoom.
-      const scale = fit * Math.pow(target / fit, move);
-      const cx = mix(1024, 740, smooth(0.12, 0.7, p));
-      const cy = mix(341, 419, smooth(0.12, 0.7, p));
-      const ox = W / 2 - cx * scale;
-      const oy = H / 2 - cy * scale;
-
-      ctx.save();
-      ctx.translate(ox, oy);
-      ctx.scale(scale, scale);
-      ctx.shadowColor = "#0007";
-      ctx.shadowBlur = 22 / scale;
-      ctx.drawImage(img, 0, 0);
-      ctx.shadowBlur = 0;
-      if (angle > 0.0001) {
-        ctx.save();
-        path(DOOR);
-        ctx.clip();
-        ctx.setTransform(D, 0, 0, D, 0, 0);
-        drawRoom(p);
-        ctx.fillStyle = `rgba(13,19,17,${0.42 * (1 - smooth(0.05, 0.7, p))})`;
+      if (portrait) {
+        ctx.fillStyle = PORTRAIT_BG;
         ctx.fillRect(0, 0, W, H);
-        ctx.restore();
+      } else {
+        const bg = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.8);
+        bg.addColorStop(0, "#28535a");
+        bg.addColorStop(1, "#0c292e");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        if (loaded(img)) {
+          const backdropScale = Math.max(W / sc.w, H / sc.h);
+          ctx.save();
+          ctx.globalAlpha = 0.4;
+          ctx.filter = "blur(32px)";
+          ctx.drawImage(
+            img,
+            (W - sc.w * backdropScale) / 2, (H - sc.h * backdropScale) / 2,
+            sc.w * backdropScale, sc.h * backdropScale,
+          );
+          ctx.restore();
+        }
+      }
 
-        const co = Math.cos(angle);
-        const si = Math.sin(angle);
-        const tl = DOOR[0];
-        const bl = DOOR[3];
-        const dst: Pt[] = [
-          tl,
-          [tl[0] + (DOOR[1][0] - tl[0]) * co + 10 * si, DOOR[1][1] + 42 * si],
-          [bl[0] + (DOOR[2][0] - bl[0]) * co + 10 * si, DOOR[2][1] - 45 * si],
-          bl,
-        ];
-        texture(dst);
+      if (loaded(img)) {
+        // Landscape keeps the whole shopfront in view (cropping only the stone
+        // wall on narrow screens); portrait fits the width exactly.
+        const fit = portrait ? W / sc.w : Math.min(H / sc.h, W / 1000);
+        const move = smooth(0.15, 0.83, p);
+        const angle = smooth(0.025, 0.43, p) * Math.PI * 0.465;
+        const target =
+          Math.max(W / (doorW * 0.856), H / (doorH * 0.915)) * 1.22;
+        // Logarithmic camera scale = continuous forward movement, not a sudden zoom.
+        const scale = fit * Math.pow(target / fit, move);
+        const pan = smooth(0.12, 0.7, p);
+        const endX = doorCx + doorW * (18 / 194);
+        let cx: number;
+        let cy: number;
+        if (portrait) {
+          // Image sits at the top of the stage until it is big enough to cover it.
+          const halfW = W / (2 * scale);
+          const halfH = H / (2 * scale);
+          cx = clamp(mix(sc.w / 2, endX, pan), halfW, Math.max(halfW, sc.w - halfW));
+          cy =
+            sc.h * scale >= H
+              ? clamp(mix(sc.h / 2, doorCy, pan), halfH, sc.h - halfH)
+              : halfH;
+        } else {
+          cx = mix(sc.w / 2, endX, pan);
+          cy = mix(sc.h / 2, doorCy - 0.5, pan);
+        }
+        const ox = W / 2 - cx * scale;
+        const oy = H / 2 - cy * scale;
+
         ctx.save();
-        path(dst);
-        ctx.fillStyle = `rgba(7,30,31,${0.19 * si})`;
-        ctx.fill();
-        ctx.strokeStyle = "#1b4246";
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+        if (!portrait) {
+          ctx.shadowColor = "#0007";
+          ctx.shadowBlur = 22 / scale;
+        }
+        ctx.drawImage(img, 0, 0);
+        ctx.shadowBlur = 0;
+        if (angle > 0.0001) {
+          // Through the glass: the interior photo.
+          ctx.save();
+          path(door);
+          ctx.clip();
+          ctx.setTransform(D, 0, 0, D, 0, 0);
+          drawRoom(p);
+          ctx.fillStyle = `rgba(13,19,17,${0.42 * (1 - smooth(0.05, 0.7, p))})`;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+
+          // The door swinging open.
+          const co = Math.cos(angle);
+          const si = Math.sin(angle);
+          const tl = door[0];
+          const bl = door[3];
+          const dst: Pt[] = [
+            tl,
+            [
+              tl[0] + (door[1][0] - tl[0]) * co + doorW * (10 / 194) * si,
+              door[1][1] + doorH * (42 / 459) * si,
+            ],
+            [
+              bl[0] + (door[2][0] - bl[0]) * co + doorW * (10 / 194) * si,
+              door[2][1] - doorH * (45 / 459) * si,
+            ],
+            bl,
+          ];
+          texture(img, door, dst);
+          ctx.save();
+          path(dst);
+          ctx.fillStyle = `rgba(7,30,31,${0.19 * si})`;
+          ctx.fill();
+          ctx.strokeStyle = "#1b4246";
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.restore();
       }
-      ctx.restore();
 
       const fade = smooth(0.77, 0.94, p);
       if (fade > 0) {
@@ -239,7 +331,7 @@ export default function StoreEntrance() {
       progress.style.transform = `scaleX(${p})`;
     };
 
-    const request = () => {
+    request = () => {
       if (!queued) {
         queued = true;
         raf = requestAnimationFrame(render);
@@ -250,6 +342,8 @@ export default function StoreEntrance() {
       const r = stage.getBoundingClientRect();
       W = r.width;
       H = r.height;
+      portrait = W / H < 1;
+      journey.classList.toggle("is-portrait", portrait);
       D = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * D);
       canvas.height = Math.round(H * D);
@@ -283,15 +377,7 @@ export default function StoreEntrance() {
     mq.addEventListener("change", onMotion);
     window.addEventListener("scroll", request, { passive: true });
     window.addEventListener("resize", resize, { passive: true });
-    img.onload = () => {
-      ready = true;
-      resize();
-    };
-    img.src = "/entrance-storefront.webp";
-    if (img.complete && img.naturalWidth) {
-      ready = true;
-      resize();
-    }
+    resize();
     onMotion();
 
     return () => {

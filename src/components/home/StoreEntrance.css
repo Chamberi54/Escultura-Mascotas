@@ -24,6 +24,21 @@
   background: var(--entrance-teal) url("/entrance-storefront.webp") center / contain no-repeat;
 }
 
+/* Phones / portrait: fitted storefront on a plain cream page (no zoomed backdrop). */
+.entrance.is-portrait,
+.entrance.is-portrait .entrance-stage {
+  background-color: #fff9f4;
+}
+.entrance.is-portrait .entrance-stage {
+  background-image: url("/entrance-storefront-mobile.jpg");
+  background-size: 100% auto;
+  background-position: center top;
+}
+.entrance.is-portrait .entrance-small {
+  color: var(--entrance-ink);
+  text-shadow: none;
+}
+
 .entrance-canvas {
   display: block;
   position: absolute;
