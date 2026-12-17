@@ -31,6 +31,10 @@ const DEFAULT_IMAGES: RoundCarouselImage[] = [
   { src: "/gallery/mascotas/pieza-04-liondog-depie.png" },
   { src: "/gallery/mascotas/pieza-05-boxer-sentado.png" },
   { src: "/gallery/mascotas/pieza-07-wolf-tumbado.png" },
+  { src: "/gallery/mascotas/pieza-08-perro-tumbado-collar.jpg" },
+  { src: "/gallery/mascotas/pieza-09-gatos-abrazados.jpg" },
+  { src: "/gallery/mascotas/pieza-10-cachorro-sentado.jpg" },
+  { src: "/gallery/mascotas/pieza-11-westie-tumbado.jpg" },
 ];
 
 export default function RoundCarousel({
