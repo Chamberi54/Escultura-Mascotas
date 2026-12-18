@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import "./StoreEntrance.css";
 
 type Pt = [number, number];
@@ -63,6 +63,24 @@ export default function StoreEntrance() {
   const progressRef = useRef<HTMLDivElement>(null);
   const enterRef = useRef<HTMLButtonElement>(null);
   const discoverRef = useRef<HTMLButtonElement>(null);
+
+  // Arriving with a #hash, or from a collection page's back link, skips the
+  // door animation and lands straight on the target section.
+  useLayoutEffect(() => {
+    const journey = journeyRef.current;
+    if (!journey) return;
+    let fromBackLink = false;
+    try {
+      fromBackLink = sessionStorage.getItem("chamberi54-skip-entrance") === "1";
+      sessionStorage.removeItem("chamberi54-skip-entrance");
+    } catch {
+      /* storage unavailable */
+    }
+    const hash = window.location.hash.slice(1);
+    if (!fromBackLink && !hash) return;
+    journey.classList.add("is-skipped");
+    document.getElementById(hash || "colecciones")?.scrollIntoView();
+  }, []);
 
   useEffect(() => {
     const journey = journeyRef.current;

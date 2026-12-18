@@ -192,3 +192,8 @@
     font-size: clamp(48px, 12vw, 80px);
   }
 }
+
+/* Arrived via a link to a section: no door animation. */
+.entrance.is-skipped {
+  display: none;
+}
